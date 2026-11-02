@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex, nofollow">
+    <title>收银台</title>
+    <link rel="icon" href="/checkout/modern/assets/img/bepusdt.svg">
+    <link rel="stylesheet" href="/checkout/modern/assets/css/checkout.css">
+</head>
+<body>
+<div class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="/checkout/modern/assets/img/bepusdt.svg" alt="" class="brand-logo" width="28" height="28">
+            <span class="brand-name">BEpusdt</span>
+            <span class="brand-tag" data-i18n="secureCheckout">安全收银台</span>
+        </div>
+        <div class="topbar-actions">
+            <button type="button" class="ghost-btn" id="langBtn" aria-label="Switch language">EN</button>
+            <a class="ghost-btn" id="helpLink" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span data-i18n="support">客服</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="card" id="app" data-trade-id="{{ .trade_id }}" data-step="0" data-layout="select">
+        <!-- 左侧：订单摘要 -->
+        <aside class="summary">
+            <div class="summary-hero">
+            <div class="summary-top">
+                <div class="summary-label" data-i18n="orderAmount">订单金额</div>
+                <div class="fiat">
+                    <span class="fiat-value" id="fiatValue">--</span>
+                    <span class="fiat-unit" id="fiatUnit"></span>
+                </div>
+                <div class="product" id="productName" hidden></div>
+            </div>
+
+            <div class="timer" id="timerBox">
+                <div class="timer-row">
+                    <span class="timer-label">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span data-i18n="timeLeft">剩余支付时间</span>
+                    </span>
+                    <span class="timer-value" id="countdown">--:--</span>
+                </div>
+                <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+            </div>
+            </div>
+
+            <dl class="meta">
+                <div class="meta-row only-mobile" id="metaNameRow" hidden>
+                    <dt data-i18n="orderName">订单名称</dt>
+                    <dd><span class="mono" id="metaName"></span></dd>
+                </div>
+                <div class="meta-row">
+                    <dt data-i18n="orderId">商户订单号</dt>
+                    <dd>
+                        <span class="mono" id="orderId">--</span>
+                        <button type="button" class="icon-btn" data-copy="orderId" aria-label="Copy">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                    </dd>
+                </div>
+                <div class="meta-row">
+                    <dt data-i18n="tradeId">交易号</dt>
+                    <dd><span class="mono" id="tradeIdText">--</span></dd>
+                </div>
+            </dl>
+
+            <ol class="steps" aria-label="Steps">
+                <li data-s="1"><span class="step-dot">1</span><span data-i18n="step1">选择支付方式</span></li>
+                <li data-s="2"><span class="step-dot">2</span><span data-i18n="step2">转账付款</span></li>
+                <li data-s="3"><span class="step-dot">3</span><span data-i18n="step3">链上确认</span></li>
+            </ol>
+        </aside>
+
+        <!-- 右侧：操作区 -->
+        <section class="panel">
+            <!-- 加载中 -->
+            <div class="stage" id="stageLoading">
+                <div class="skeleton sk-title"></div>
+                <div class="skeleton sk-line"></div>
+                <div class="skeleton sk-block"></div>
+                <div class="skeleton sk-block"></div>
+            </div>
+
+            <!-- 第一步：选择币种与网络 -->
+            <div class="stage" id="stageSelect" hidden>
+                <h1 class="stage-title" data-i18n="selectTitle">选择支付方式</h1>
+                <p class="stage-desc" data-i18n="selectDesc">选择你要使用的币种和区块链网络</p>
+
+                <div id="coinSection">
+                    <div class="field-label" data-i18n="currency">币种</div>
+                    <div class="chips" id="currencyList" role="radiogroup"></div>
+
+                    <div class="field-label" data-i18n="network">网络</div>
+                    <div class="net-list" id="networkList" role="radiogroup"></div>
+                </div>
+                <div class="empty" id="methodsEmpty" hidden></div>
+
+                <div class="action-bar">
+                    <div class="action-quote" id="quoteBox" hidden>
+                        <span class="action-quote-label" data-i18n="youPay">需支付</span>
+                        <span class="action-quote-value mono" id="quoteAmount"></span>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="nextBtn" disabled>
+                        <span data-i18n="nextStep">下一步</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二步：扫码 / 转账 -->
+            <div class="stage" id="stagePay" hidden>
+                <div class="stage-head">
+                    <h1 class="stage-title" data-i18n="payTitle">请转账付款</h1>
+                    <button type="button" class="link-btn" id="reselectBtn" hidden data-i18n="reselect">更换支付方式</button>
+                </div>
+
+                <div class="status" id="statusBar" data-state="waiting">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span class="status-text" id="statusText" data-i18n="statusWaiting">等待付款，到账后将自动确认</span>
+                </div>
+
+                <div class="pay-grid">
+                    <div class="qr-wrap">
+                        <div class="qr" id="qrcode" aria-label="QR code"></div>
+                        <div class="qr-logo" id="qrLogo" hidden><img id="qrLogoImg" alt=""></div>
+                        <div class="qr-caption" data-i18n="scanHint">使用钱包扫码</div>
+                    </div>
+
+                    <div class="pay-fields">
+                        <div class="field">
+                            <div class="field-label" data-i18n="payAmount">转账金额</div>
+                            <div class="amount-row">
+                                <div class="amount">
+                                    <span class="amount-num mono" id="payAmountNum">--</span>
+                                    <span class="amount-unit" id="payAmountUnit"></span>
+                                </div>
+                                <button type="button" class="copy-pill" data-copy="amount">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                    <span data-i18n="copy">复制</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="field field-net">
+                            <div class="field-label" data-i18n="network">网络</div>
+                            <div class="net-tag">
+                                <img id="payNetIcon" alt="" width="20" height="20">
+                                <span id="payNetName">--</span>
+                                <span class="net-proto" id="payNetProto"></span>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <div class="field-label" data-i18n="address">收款地址</div>
+                            <div class="address mono" id="payAddress">--</div>
+                            <button type="button" class="btn btn-secondary btn-block" data-copy="address">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                <span data-i18n="copyAddress">复制地址</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="notice" role="note">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <p id="noticeText"></p>
+                </div>
+            </div>
+
+            <!-- 结果页：成功 / 超时 / 取消 / 失败 / 错误 -->
+            <div class="stage result" id="stageResult" hidden>
+                <div class="result-icon" id="resultIcon"></div>
+                <h1 class="result-title" id="resultTitle"></h1>
+                <p class="result-desc" id="resultDesc"></p>
+                <a class="tx-link" id="txLink" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                    <span data-i18n="viewTx">查看链上交易</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+                <a class="btn btn-primary" id="returnBtn" href="#" hidden data-i18n="returnMerchant">返回商户</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="foot">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Powered by</span>
+        <a href="https://github.com/v03413/BEpusdt" target="_blank" rel="noopener noreferrer">BEpusdt</a>
+    </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/checkout/modern/assets/js/jquery.min.js"></script>
+<script src="/checkout/modern/assets/js/jquery.qrcode.min.js"></script>
+<script src="/checkout/modern/assets/js/checkout.js"></script>
+</body>
+</html>
